@@ -74,6 +74,7 @@ func Init(e *gin.Engine) {
 	api.POST("/auth/login/ldap", handles.LoginLdap)
 	api.POST("/auth/register", handles.Register)
 	auth.GET("/me", handles.CurrentUser)
+	mcpKeys(auth.Group("/me/mcp-keys", middlewares.AuthNotGuest))
 	auth.POST("/me/update", handles.UpdateCurrent)
 	auth.GET("/me/sshkey/list", handles.ListMyPublicKey)
 	auth.POST("/me/sshkey/add", handles.AddMyPublicKey)
@@ -127,6 +128,12 @@ func Init(e *gin.Engine) {
 	})
 }
 
+func mcpKeys(g *gin.RouterGroup) {
+	g.GET("", handles.ListMCPKeys)
+	g.POST("", handles.CreateMCPKey)
+	g.DELETE("/:id", handles.RevokeMCPKey)
+}
+
 func admin(g *gin.RouterGroup) {
 	meta := g.Group("/meta")
 	meta.GET("/list", handles.ListMetas)
@@ -136,6 +143,7 @@ func admin(g *gin.RouterGroup) {
 	meta.POST("/delete", handles.DeleteMeta)
 
 	user := g.Group("/user")
+	mcpKeys(user.Group("/:uid/mcp-keys"))
 	user.GET("/list", handles.ListUsers)
 	user.GET("/get", handles.GetUser)
 	user.POST("/create", handles.CreateUser)
@@ -162,17 +170,11 @@ func admin(g *gin.RouterGroup) {
 	storage.POST("/enable", handles.EnableStorage)
 	storage.POST("/disable", handles.DisableStorage)
 	storage.POST("/load_all", handles.LoadAllStorages)
-	storage.POST("/quark_qr/start", handles.StartQuarkQRLogin)
-	storage.POST("/quark_qr/poll", handles.PollQuarkQRLogin)
-	storage.POST("/wps_qr/start", handles.StartWPSQRLogin)
-	storage.POST("/wps_qr/poll", handles.PollWPSQRLogin)
-	storage.POST("/wps_qr/cancel", handles.CancelWPSQRLogin)
 
-	cloud := storage.Group("/cloud_login")
-	cloud.POST("/start", handles.StartCloudLogin)
-	cloud.POST("/poll", handles.PollCloudLogin)
-	cloud.POST("/verify", handles.VerifyCloudSMS)
-	cloud.POST("/cancel", handles.CancelCloudLogin)
+	login := storage.Group("/login")
+	login.POST("/start", handles.StartStorageLogin)
+	login.POST("/step", handles.StepStorageLogin)
+	login.POST("/cancel", handles.CancelStorageLogin)
 
 	driver := g.Group("/driver")
 	driver.GET("/list", handles.ListDriverInfo)
